@@ -2,6 +2,15 @@ name: Build OpenONU RTL9617C Fleet (Linux 7.4 FIT .itb)
 
 on:
   workflow_dispatch:
+    inputs:
+      variant:
+        description: 'RTL9617C build variant (full = DAE/Honk/BTF, lite = lean images)'
+        required: true
+        default: 'full'
+        type: choice
+        options:
+          - full
+          - lite
 
 concurrency:
   group: build-rtl9617c-${{ github.ref }}
@@ -12,8 +21,10 @@ permissions:
 
 jobs:
   build:
-    name: Build RTL9617C Fleet (Linux 7.4 .itb)
+    name: Build RTL9617C ${{ inputs.variant }} (Linux 7.4 .itb)
     runs-on: ubuntu-24.04
+    env:
+      VARIANT: ${{ inputs.variant }}
     steps:
       - name: Free disk space on runner
         run: |
@@ -44,7 +55,10 @@ jobs:
           clang --version
           ld.lld --version
           llvm-objcopy --version
-          pahole --version
+          pahole --version || true
+          if command -v rustup >/dev/null 2>&1; then
+            rustup target add aarch64-unknown-linux-musl
+          fi
 
       - name: Update, patch, and install feeds
         run: |
@@ -96,7 +110,11 @@ jobs:
             echo "CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_tianyi_tyfza1_4ge_asic=y"
             echo "CONFIG_TARGET_DEVICE_PACKAGES_rtl9617c_generic_DEVICE_tianyi_tyfza1_4ge_asic=\"${FXS_UI} ${FTTR_UI}\""
 
-            cat configs/rtl9617c.config
+            if [ "$VARIANT" = "lite" ]; then
+              cat configs/rtl9617clite.config
+            else
+              cat configs/rtl9617c.config
+            fi
           } > .config
 
           make defconfig
@@ -114,18 +132,22 @@ jobs:
           assert_cfg 'CONFIG_TARGET_SQUASHFS_BLOCK_SIZE=1024'
           assert_not_set 'CONFIG_KERNEL_DEBUG_INFO'
           assert_not_set 'CONFIG_KERNEL_DEBUG_INFO_BTF'
-          assert_cfg 'CONFIG_PACKAGE_vmlinux-btf=y'
-          assert_cfg 'CONFIG_PACKAGE_dae=y'
-          assert_cfg 'CONFIG_PACKAGE_luci-lib-daeuniverse=y'
-          assert_cfg 'CONFIG_PACKAGE_luci-app-dae=y'
-          assert_cfg 'CONFIG_PACKAGE_honk=m'
-          assert_cfg 'CONFIG_PACKAGE_luci-app-honk=m'
-          assert_cfg 'CONFIG_PACKAGE_kmod-nft-tproxy=y'
-          assert_cfg 'CONFIG_PACKAGE_kmod-nft-socket=y'
-          assert_cfg 'CONFIG_PACKAGE_kmod-nf-tproxy=y'
-          assert_cfg 'CONFIG_PACKAGE_kmod-nft-queue=y'
-          assert_cfg 'CONFIG_PACKAGE_kmod-nfnetlink-queue=y'
-          assert_cfg 'CONFIG_PACKAGE_kmod-tun=y'
+          if [ "$VARIANT" = "lite" ]; then
+            assert_not_set 'CONFIG_PACKAGE_dae'
+          else
+            assert_cfg 'CONFIG_PACKAGE_vmlinux-btf=y'
+            assert_cfg 'CONFIG_PACKAGE_dae=y'
+            assert_cfg 'CONFIG_PACKAGE_luci-lib-daeuniverse=y'
+            assert_cfg 'CONFIG_PACKAGE_luci-app-dae=y'
+            assert_cfg 'CONFIG_PACKAGE_honk=m'
+            assert_cfg 'CONFIG_PACKAGE_luci-app-honk=m'
+            assert_cfg 'CONFIG_PACKAGE_kmod-nft-tproxy=y'
+            assert_cfg 'CONFIG_PACKAGE_kmod-nft-socket=y'
+            assert_cfg 'CONFIG_PACKAGE_kmod-nf-tproxy=y'
+            assert_cfg 'CONFIG_PACKAGE_kmod-nft-queue=y'
+            assert_cfg 'CONFIG_PACKAGE_kmod-nfnetlink-queue=y'
+            assert_cfg 'CONFIG_PACKAGE_kmod-tun=y'
+          fi
           assert_cfg 'CONFIG_PACKAGE_rtl9617c-pon-control=y'
           assert_cfg 'CONFIG_PACKAGE_rtl9617c-pe-offload=y'
           assert_cfg 'CONFIG_PACKAGE_kmod-rtl9617c-dpi=y'
@@ -169,16 +191,20 @@ jobs:
         run: |
           mkdir -p release_out
           find "bin/targets/rtl9617c/generic" -maxdepth 1 -type f -name '*.itb' -exec cp -v {} release_out/ \;
-          # Collect honk + luci-app-honk .apk packages for 1-click UBIFS overlay install
-          find "bin/packages" -type f \( -name 'honk-*.apk' -o -name 'luci-app-honk-*.apk' \) -exec cp -v {} release_out/ \;
+          if [ "$VARIANT" = "full" ]; then
+            # Collect honk + luci-app-honk .apk packages for 1-click UBIFS overlay install
+            find "bin/packages" -type f \( -name 'honk-*.apk' -o -name 'luci-app-honk-*.apk' \) -exec cp -v {} release_out/ \;
+          fi
           ls -lh release_out/
           COUNT=$(ls -1 release_out/*-sysupgrade.itb 2>/dev/null | wc -l)
           INIT_COUNT=$(ls -1 release_out/*-initramfs-recovery.itb 2>/dev/null | wc -l)
           echo "Built sysupgrade .itb count: $COUNT, initramfs .itb count: $INIT_COUNT"
           test "$COUNT" -eq 10
           test "$INIT_COUNT" -eq 10
-          test -n "$(ls -A release_out/honk-*.apk 2>/dev/null)"
-          test -n "$(ls -A release_out/luci-app-honk-*.apk 2>/dev/null)"
+          if [ "$VARIANT" = "full" ]; then
+            test -n "$(ls -A release_out/honk-*.apk 2>/dev/null)"
+            test -n "$(ls -A release_out/luci-app-honk-*.apk 2>/dev/null)"
+          fi
 
           # Hard gate: every .itb must fit below the 48 MiB rtl9617c-uboot
           # unzip_src (0x05000000) -> KERNEL_LOADADDR (0x08000000) window,
@@ -255,11 +281,13 @@ jobs:
           retention-days: 7
 
   release:
-    name: Publish GitHub Release (All 10 RTL9617C Linux 7.4 .itb + honk .apk)
+    name: Publish GitHub Release (RTL9617C ${{ inputs.variant }} Linux 7.4 - custom)
     needs: build
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      VARIANT: ${{ inputs.variant }}
     steps:
       - name: Download built RTL9617C firmware
         uses: actions/download-artifact@v6
@@ -270,7 +298,8 @@ jobs:
       - name: Generate SHA256SUMS
         working-directory: release_assets
         run: |
-          sha256sum *.itb *.apk > SHA256SUMS.txt
+          sha256sum *.itb > SHA256SUMS.txt
+          for f in *.apk; do [ -e "$f" ] && sha256sum "$f" >> SHA256SUMS.txt; done
           ls -lh
           cat SHA256SUMS.txt
 
@@ -278,10 +307,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="rtl9617c-v$(date -u +%Y%m%d)-r${{ github.run_number }}"
-          TITLE="OpenONU RTL9617C Fleet (Linux 7.4 Final FIT .itb) - $(date -u +%Y-%m-%d)"
+          if [ "$VARIANT" = "lite" ]; then
+            TAG="rtl9617c-lite-v$(date -u +%Y%m%d)-r${{ github.run_number }}-custom"
+            TITLE="OpenONU RTL9617C Lite (Linux 7.4 FIT .itb, custom) - $(date -u +%Y-%m-%d)"
+          else
+            TAG="rtl9617c-v$(date -u +%Y%m%d)-r${{ github.run_number }}-custom"
+            TITLE="OpenONU RTL9617C Fleet (Linux 7.4 Final FIT .itb, custom) - $(date -u +%Y-%m-%d)"
+          fi
           cat << 'NOTES' > release_notes.md
           ### OpenONU RTL9617C Firmware Build Summary
+          - **Build Variant**: `${{ inputs.variant }}` (custom fork build; `lite` excludes DAE/Honk/BTF, `full` includes DAE v2.1.3 + Honk `.apk`).
           - **Kernel**: **Linux 7.4 Final** (`linux-7.4.tar.xz`, upgraded from 7.4-rc6; all platform drivers & patches ported from `lyq1996/rtl9617c-openwrt` + `crysister/rtl9617c-immortalwrt`)
           - **NEW: DAE v2.1.3 + Detached CO-RE BTF (`vmlinux-btf`) + Honk v0.1.0-beta.8 (`.apk`)**:
             - Baked **`dae` v2.1.3** + **`luci-app-dae`** + **`luci-lib-daeuniverse`** + detached CO-RE BTF (**`vmlinux-btf`** at `/usr/lib/debug/boot/vmlinux*`, ~220 KiB) + ALL eBPF/NFQUEUE/TPROXY/Socket/TUN kernel modules directly into every `.itb` while keeping uncompressed kernel `Image < 16 MiB` and every `.itb < 48 MiB` (strict Plan A U-Boot safety!).

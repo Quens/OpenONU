@@ -215,7 +215,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v$(date -u +%Y%m%d)-r${{ github.run_number }}"
+          TAG="v$(date -u +%Y%m%d)-r${{ github.run_number }}-custom"
           TITLE="OpenONU AN7581 & AN7583 Fleet (Linux 7.4 Final) - $(date -u +%Y-%m-%d)"
           cat << 'NOTES' > release_notes.md
           ### OpenONU Airoha AN7581 & AN7583 Firmware Build Summary
