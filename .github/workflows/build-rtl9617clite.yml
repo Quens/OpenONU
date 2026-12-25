@@ -1,4 +1,4 @@
-name: Build OpenONU RTL9617C Fleet (Linux 7.4 FIT .itb)
+name: Build OpenONU RTL9617C Lite (Linux 7.4 FIT .itb)
 
 on:
   workflow_dispatch:
