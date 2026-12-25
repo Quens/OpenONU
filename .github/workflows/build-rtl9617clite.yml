@@ -147,18 +147,26 @@ jobs:
               if m:
                   cur[m.group(1)] = m.group(2)
 
-          errs = []
+          errs, warns = [], []
           for key, val, line in pos:
               if key not in cur:
                   errs.append('DROPPED   %s  (symbol vanished: bad name, missing feed/package?)' % line)
               elif cur[key] != val:
                   errs.append('CHANGED   %s  ->  %s=%s  (dependency forced another value?)' % (line, key, cur[key]))
           for key, line in neg:
-              if cur.get(key) in ('y', 'm'):
-                  errs.append('ENABLED   %s  ->  %s=%s  (must stay disabled)' % (line, key, cur[key]))
+              # "=m" is harmless: modules are built but never installed into the
+              # image, so they cannot shadow the selected alternative (e.g.
+              # PACKAGE_dnsmasq=m alongside PACKAGE_dnsmasq-full=y is normal).
+              got = cur.get(key)
+              if got == 'y':
+                  errs.append('ENABLED   %s  ->  %s=y  (must stay disabled)' % (line, key))
+              elif got == 'm':
+                  warns.append('MODULE    %s  ->  %s=m  (built but not installed; normal "provides" artifact)' % (line, key))
 
           print('configs/rtl9617clite.config: %d enabled lines, %d "is not set" lines checked'
                 % (len(pos), len(neg)))
+          for w in warns:
+              print(w)
           if errs:
               print('')
               print('\n'.join(errs))
