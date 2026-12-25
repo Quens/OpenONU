@@ -49,6 +49,10 @@ jobs:
       - name: Update, patch, and install feeds
         run: |
           ./scripts/feeds update -a
+          # Preinstall Argon inside the luci feed so scripts/feeds indexes it
+          # (a single-package feed at feeds/argon/Makefile is skipped by scan.mk).
+          rm -rf feeds/luci/themes/luci-theme-argon
+          git clone --depth 1 https://github.com/jerrykuku/luci-theme-argon.git feeds/luci/themes/luci-theme-argon
           python3 scripts/patch-feeds.py --strict
           ./scripts/feeds update -i
           ./scripts/feeds install -a
@@ -105,6 +109,7 @@ jobs:
           assert_cfg() { grep -q "^$1$" .config || { echo "MISSING CONFIG: $1"; grep "${1%%=*}" .config || true; exit 1; }; }
           assert_not_set() { grep -q "^# $1 is not set$" .config || ! grep -q "^$1=" .config || { echo "UNEXPECTED ENABLED CONFIG: $1"; grep "$1" .config || true; exit 1; }; }
           assert_cfg 'CONFIG_TARGET_rtl9617c_generic=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-theme-argon=y'
           assert_cfg 'CONFIG_LINUX_7_4=y'
           assert_cfg 'CONFIG_TARGET_MULTI_PROFILE=y'
           assert_cfg 'CONFIG_TARGET_PER_DEVICE_ROOTFS=y'
