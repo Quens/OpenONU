@@ -8,3 +8,5 @@ src-git video https://github.com/openwrt/video.git
 #src-link custom /usr/src/openwrt/custom-feed
 src-git rtl9617c https://github.com/crysister/rtl9617c-packages.git^c404d0c3b601e76038a4facbb5f6a490b321b029
 src-git rtl9617c_toys https://github.com/crysister/rtl9617c-toys.git^7561dee9053e766d3a2a16adc251b62b688b3e98
+# Upstream Argon theme (OpenWrt's official luci feed does not ship it)
+src-git argon https://github.com/jerrykuku/luci-theme-argon.git

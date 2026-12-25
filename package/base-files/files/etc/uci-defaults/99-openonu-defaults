@@ -1,0 +1,48 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# OpenONU first-boot defaults: enable Wi-Fi on wireless-capable boards and
+# set the timezone to Asia/Shanghai.
+#
+# /etc/init.d/boot runs "/sbin/wifi config" before "uci_apply_defaults", so
+# /etc/config/wireless already exists here when the board has Wi-Fi hardware.
+# Wired-only ONUs have no wifi-device section and are left untouched.
+# Applied once on first boot; sysupgrade preserves /etc/config/wireless and
+# /etc/config/system, so later user changes are not overwritten.
+
+# Timezone: China Standard Time (UTC+8)
+uci -q set "system.@system[0].timezone=CST-8"
+uci -q set "system.@system[0].zonename=Asia/Shanghai"
+
+wireless_dump="$(uci -q show wireless)"
+radios="$(printf '%s\n' "$wireless_dump" | sed -n 's/^wireless\.\([^.=]*\)=wifi-device$/\1/p')"
+[ -n "$radios" ] || exit 0
+
+# Regulatory domain: CN (channels and TX power follow Chinese regulations)
+for radio in $radios; do
+	uci -q set "wireless.$radio.country=CN"
+done
+
+for iface in $(printf '%s\n' "$wireless_dump" | sed -n 's/^wireless\.\([^.=]*\)=wifi-iface$/\1/p'); do
+	device="$(uci -q get "wireless.$iface.device")"
+	band="$(uci -q get "wireless.$device.band")"
+
+	case "$band" in
+	2g|2.4g)
+		ssid="OpenWrt"
+		;;
+	*)
+		# 5g (and 6g if ever present)
+		ssid="OpenWrt-5G"
+		;;
+	esac
+
+	uci -q set "wireless.$iface.ssid=$ssid"
+	uci -q set "wireless.$iface.encryption=psk2"
+	uci -q set "wireless.$iface.key=12345678"
+	uci -q set "wireless.$iface.disabled=0"
+done
+
+uci -q commit wireless
+uci -q commit system
+exit 0

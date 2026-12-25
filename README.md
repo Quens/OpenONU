@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="package/luci-theme-openonu/htdocs/luci-static/openonu/logo_1024.png" width="88" height="88" alt="OpenONU Logo" />
-
 # OpenONU
 
 **Modern OpenWrt-Based Optical Network Unit (ONU) Firmware for Airoha AN7581/AN7583, Realtek RTL9617C (Taurus), ZTE ZX279133/ZX279132 & ZTE ZX279128 Platforms**
@@ -26,7 +24,7 @@
 3. **ZTE ZX279133 / ZX279132 (quad-core ARM64)** — **17 PON ONU profiles** (including **Skyworth SK-D847N** and **ZTE ZXHN F7615TV3**) ported from `fxfall/ZWRT` to **Linux `7.4` Final**, featuring native XG-PON/XGS-PON/GPON/10G-EPON (`zte-pond` + multi-BOSA auto-calibration), **NPPT NPU** full-stack L2/L3/PPPoE/NAT44/NAT66/WireGuard/IPsec/GRE/VXLAN hardware offload, Unified Smart SQM v5 + 32 MiB SE-DDR, Zero-polling NPU L7 Audit, Dedicated IPTV, **BTTL SEC/TRNG** 24-algorithm hardware crypto + kTLS, `kmod-npu-tun` 64-frame batched XDP TUN offload, **MT7916 Wi-Fi 6 WOE 0-CPU offload**, **QCN9224 Wi-Fi 7 (`ath12k`)**, and **ZX279201 10GBASE-R / FTTR OLT** support.
 4. **ZTE ZX279128 (dual-core ARMv7 Cortex-A9)** — **ZTE ZXHN Z500** (`zte_zxhn-z500`) ported from `fxfall/ZWRT` to **Linux `7.4` Final**, featuring on-SoC PPE + 3×GE switch, MT7613BE (5 GHz) + MT7603E (2.4 GHz) with L2C-310 IO read lock, FullCone NAT, native nftables TPROXY/Socket/TUN kmods, and lean OpenONU LuCI fitting the 8 MiB `openwrt` SquashFS slot.
 
-All 64-bit platforms feature **DAE `v2.1.3`** and **`daeuniverse/honk` `v0.1.0-beta.8`** (with embedded `doona` Web UI + Clash/Native API) managed via official **`luci-app-dae` / `luci-app-honk` / `luci-lib-daeuniverse`**, full native **nftables TPROXY / Socket / NFQUEUE / TUN** kernel modules, **default `65536` max conntrack**, **FullCone NAT** (with `NF_CONNTRACK_CHAIN_EVENTS`), **USB 3.0 UASP + universal auto-mount (`fstab`) + Samba 4 NAS**, **WireGuard & Tailscale**, and the **OpenONU** frosted-glass LuCI theme with a **live 4-chart homepage telemetry dashboard**.
+All 64-bit platforms feature **DAE `v2.1.3`** and **`daeuniverse/honk` `v0.1.0-beta.8`** (with embedded `doona` Web UI + Clash/Native API) managed via official **`luci-app-dae` / `luci-app-honk` / `luci-lib-daeuniverse`**, full native **nftables TPROXY / Socket / NFQUEUE / TUN** kernel modules, **default `65536` max conntrack**, **FullCone NAT** (with `NF_CONNTRACK_CHAIN_EVENTS`), **USB 3.0 UASP + universal auto-mount (`fstab`) + Samba 4 NAS**, **WireGuard & Tailscale**, and the **Argon** LuCI theme (`jerrykuku/luci-theme-argon`, with light/dark modes and customizable login wallpaper).
 
 <img width="1306" height="876" alt="OpenONU Dashboard Light" src="https://github.com/user-attachments/assets/ae5d8e87-a86a-4f78-b133-6a3d9a47e145" />
 <img width="1309" height="870" alt="OpenONU Dashboard Dark" src="https://github.com/user-attachments/assets/a376aa11-6528-40ce-85b2-7e412ea6fee1" />
@@ -165,8 +163,9 @@ Ported from `fxfall/ZWRT` to **Linux `7.4` Final** (`kernel2` + 8 MiB `openwrt` 
 - **DAE `v2.1.3` + Honk `v0.1.0-beta.8` eBPF Ecosystem** *(all 64-bit targets)*:
   - Pre-installed **`dae` v2.1.3** + **`luci-app-dae`** + **`luci-lib-daeuniverse`** across Airoha, RTL9617C, and ZTE ZX279133, plus **`honk` v0.1.0-beta.8** (with embedded `doona` Web UI at `:9527`, Clash API, Native API, and NFQUEUE UDP staging) + **`luci-app-honk`** pre-installed on Airoha & ZTE and attached as 1-click `.apk` packages for RTL9617C.
   - All native **nftables TPROXY (`kmod-nft-tproxy`, `kmod-nf-tproxy`), Socket (`kmod-nft-socket`), NFQUEUE (`kmod-nft-queue`, `kmod-nfnetlink-queue`), and TUN (`kmod-tun` / `kmod-npu-tun`)** kernel modules are preserved across every platform.
-- **OpenONU Frosted-Glass Web UI (`luci-theme-openonu`) + Live 4-Chart Homepage Telemetry**:
-  - Default theme on first boot (Simplified Chinese + HTTPS), 4 HiDPI smooth spline history charts (Real-Time Network Speed RX/TX, CPU Temperature, CPU Frequency, Memory Usage) + active conntrack bar backed by a zero-flash-wear 4-minute RAM ring buffer.
+- **Argon Web UI (`luci-theme-argon`, upstream `jerrykuku/luci-theme-argon`)**:
+  - Default theme on first boot (`/luci-static/argon`, Simplified Chinese + HTTPS), automatic/manual light-dark switching, customizable login background (images or video), and optional `luci-app-argon-config` settings.
+  - This fork also enables default Wi-Fi (`OpenWrt` / `OpenWrt-5G`, WPA2-PSK `12345678`, `country=CN`) on Wi-Fi-equipped models, `Asia/Shanghai` timezone, `luci-app-ledoff`, and `luci-app-rtl9617c-hardware`.
 - **Default Max Conntrack = `65536`**, **FullCone NAT**, **USB 3.0 UASP + Universal Auto-Mount (`anon_mount=1` / `auto_mount=1` / `auto_swap=1`) + Samba 4 NAS**, **WireGuard & Tailscale**.
 
 ---

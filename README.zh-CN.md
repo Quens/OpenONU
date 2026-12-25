@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="package/luci-theme-openonu/htdocs/luci-static/openonu/logo_1024.png" width="88" height="88" alt="OpenONU Logo" />
-
 # OpenONU
 
 **面向 Airoha AN7581/AN7583、Realtek RTL9617C（Taurus）、ZTE ZX279133/ZX279132 与 ZTE ZX279128 四大平台的新一代 OpenWrt 整合固件**
@@ -136,7 +134,7 @@
 - **Airoha 原生 L2B 桥接与桥接 PPPoE 硬件卸载（`999-04`）+ `luci-app-airoha-npu` v1.4.0**：在 AN7581 与 AN7583 上同步支持 VLAN-aware 桥接（`pon0:t <-> lanX:t`）、VLAN 子口桥接（`pon0.VID <-> lanX`）与 DSA 口（`lan2..4`）原生 `L2B` PPE 硬件加速，并在 `FLOW_BLOCK_BIND` 自动拉起 NPU；同时内置 `luci-app-airoha-npu` v1.4.0（含 `/dev/mem` 与 BusyBox `devmem`）查看 NPU/FE/PPE/PLL 实时状态。
 - **USB 3.0 与自动挂载全面修复**：修复 AN7581（`an7581.dtsi` + `220-07` SerDes 复用保护）与 AN7583（`an7583.dtsi` + `607-02` USB3 SerDes 切换）USB 3.0 枚举问题，并在全平台 `fstab` 默认开启 `anon_mount=1` / `auto_mount=1` / `auto_swap=1` 实现插盘即自动挂载。
 - **DAE `v2.1.3` + Honk `v0.1.0-beta.8` 全平台 eBPF 生态**：Airoha 与 ZTE 内置 `dae` + `honk`（内置 `doona` Web UI `:9527` + Clash/Native API）及 `luci-app-dae` / `luci-app-honk`；RTL9617C 内置 `dae` + `vmlinux-btf` + `luci-app-dae` 并在 Release 提供 `honk` + `luci-app-honk` `.apk` 一键包；全平台完整保留原生 nftables TPROXY / Socket / NFQUEUE / TUN 内核模块。
-- **OpenONU 定制主题与实时 4 曲线遥测看板**：默认最大连接数 `65536`，首页 4 张 HiDPI 实时历史曲线（实时网速 RX/TX、CPU 温度、CPU 频率、内存占用），零闪存损耗内存环形缓冲。
+- **Argon 主题（`luci-theme-argon`，上游 `jerrykuku/luci-theme-argon`）**：刷机首次启动默认启用（简体中文 + HTTPS），支持自动/手动亮暗模式切换、自定义登录页图片或视频背景及主题参数配置；本 fork 另默认开启 Wi-Fi（`OpenWrt` / `OpenWrt-5G`，WPA2-PSK `12345678`，`country=CN`）、设置 `Asia/Shanghai` 时区，并集成 `luci-app-ledoff` 与 `luci-app-rtl9617c-hardware`。
 
 ---
 

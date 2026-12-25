@@ -148,6 +148,7 @@ jobs:
             assert_cfg 'CONFIG_PACKAGE_trusted-firmware-a-an7583-bl2=y'
             assert_cfg 'CONFIG_PACKAGE_trusted-firmware-a-an7583-bl31=y'
           fi
+          assert_cfg 'CONFIG_PACKAGE_luci-app-ledoff=y'
           for dev in ${{ matrix.devices }}; do
             assert_cfg "CONFIG_TARGET_DEVICE_airoha_${{ matrix.subtarget }}_DEVICE_${dev}=y"
           done
