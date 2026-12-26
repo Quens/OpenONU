@@ -203,13 +203,18 @@ jobs:
           #   apk add --allow-untrusted <module>-*.apk
           MODS=$(sed -n 's/^CONFIG_PACKAGE_\(.*\)=m$/\1/p' configs/rtl9617clite.config)
           echo "Optional modules declared as =m: $(echo $MODS | wc -w) -> $MODS"
+          # kmod packages do NOT land in bin/packages: the build stages kernel
+          # modules under bin/targets/<target>/<subtarget>/kmods/. Search the whole
+          # bin tree (bounded depth, so per-device rootfs output stays cheap).
           MISS=0
           for m in $MODS; do
-            hit=$(find bin/packages -type f -name "${m}-*.apk" | head -n 1)
+            hit=$(find bin -maxdepth 6 -type f -name "${m}-*.apk" 2>/dev/null | head -n 1)
             if [ -n "$hit" ]; then
               cp -v "$hit" release_out/
             else
               echo "MISSING .apk FOR =m PACKAGE: $m"
+              echo "  candidates found under bin/:"
+              find bin -maxdepth 6 -name "*${m}*" 2>/dev/null | head -n 5
               MISS=1
             fi
           done
