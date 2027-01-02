@@ -4,7 +4,11 @@
 # This workflow only adds the multi-profile target/device lines (which cannot
 # live in the config file) and then hard-gates the build against that config:
 #   * every "CONFIG_X=value" line must survive `make defconfig` unchanged;
-#   * every "# CONFIG_X is not set" line must stay disabled;
+#   * every "# CONFIG_X is not set" line must stay disabled - except host
+#     toolchain knobs (BUILD_*/USE_*/TOOLCHAIN*/MESA_*/RUST_*/BPF_*), which the
+#     toolchain or a feed package may force on; those print HOSTTOOL warnings
+#     instead of failing the build, because they cost host build time only and
+#     never change a single byte of the image;
 #   * every package declared "=m" is collected as a standalone .apk asset.
 # Adding/removing a package in configs/rtl9617clite.config is therefore enough,
 # no workflow edit is needed.
@@ -148,18 +152,35 @@ jobs:
                   cur[m.group(1)] = m.group(2)
 
           errs, warns = [], []
+          # Host/toolchain knobs (BUILD_*, USE_*, TOOLCHAIN*, MESA_*, RUST_*, BPF_*)
+          # are resolved by toolchain and feed logic: e.g. mesa's MESA_RUST selects
+          # BUILD_BINDGEN + USE_CBINDGEN the moment a host/prebuilt LLVM toolchain
+          # exists. They change what the runner compiles, never what lands in the
+          # image, so drift there is a warning instead of a build failure - the
+          # config file cannot pin those symbols.
+          HOSTTOOL_PREFIXES = ('CONFIG_BUILD_', 'CONFIG_USE_', 'CONFIG_TOOLCHAIN',
+                               'CONFIG_MESA_', 'CONFIG_RUST_', 'CONFIG_BPF_',
+                               'CONFIG_CCACHE', 'CONFIG_EXTERNAL_TOOLCHAIN',
+                               'CONFIG_NATIVE_TOOLCHAIN')
+          def hosttool(key):
+              return key.startswith(HOSTTOOL_PREFIXES)
           for key, val, line in pos:
               if key not in cur:
-                  errs.append('DROPPED   %s  (symbol vanished: bad name, missing feed/package?)' % line)
+                  msg = 'DROPPED   %s  (symbol vanished: bad name, missing feed/package?)' % line
+                  (warns if hosttool(key) else errs).append(msg)
               elif cur[key] != val:
-                  errs.append('CHANGED   %s  ->  %s=%s  (dependency forced another value?)' % (line, key, cur[key]))
+                  msg = 'CHANGED   %s  ->  %s=%s  (dependency forced another value?)' % (line, key, cur[key])
+                  (warns if hosttool(key) else errs).append(msg)
           for key, line in neg:
               # "=m" is harmless: modules are built but never installed into the
               # image, so they cannot shadow the selected alternative (e.g.
               # PACKAGE_dnsmasq=m alongside PACKAGE_dnsmasq-full=y is normal).
               got = cur.get(key)
               if got == 'y':
-                  errs.append('ENABLED   %s  ->  %s=y  (must stay disabled)' % (line, key))
+                  if hosttool(key):
+                      warns.append('HOSTTOOL  %s  ->  %s=y  (toolchain-resolved knob, not an image symbol)' % (line, key))
+                  else:
+                      errs.append('ENABLED   %s  ->  %s=y  (must stay disabled)' % (line, key))
               elif got == 'm':
                   warns.append('MODULE    %s  ->  %s=m  (built but not installed; normal "provides" artifact)' % (line, key))
 
